@@ -5,6 +5,8 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from api import models
@@ -69,3 +71,24 @@ async def book_not_found_handler(request: Request, exc: BookNotFoundError) -> JS
         status_code=status.HTTP_404_NOT_FOUND,
         content={"detail": str(exc)}
     )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """
+    Log a request that failed validation, then answer with FastAPI's default 422 response.
+
+    FastAPI validates the request before any route runs, so a 422 never reaches the routes.
+    Reusing FastAPI's default handler keeps the response unchanged: see
+    [Reuse FastAPI's exception handlers](https://fastapi.tiangolo.com/tutorial/handling-errors/#reuse-fastapis-exception-handlers).
+
+    Args:
+        `request` (`Request`): The request that failed.
+        `exc` (`RequestValidationError`): The validation errors.
+
+    Returns:
+        `JSONResponse`: FastAPI's default 422 response, listing the errors in `detail`.
+    """
+    logger.warning("%s %s -> 422: %s", request.method, request.url.path, exc.errors())
+
+    return await request_validation_exception_handler(request, exc)

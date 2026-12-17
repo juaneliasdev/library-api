@@ -82,7 +82,8 @@ Todas las respuestas de error tienen un campo `detail` que explica el problema.
 
 ### Funcionalidades adicionales
 
-- **Tareas en segundo plano:** cada creación o eliminación de un libro se registra en el *log* después de enviar la respuesta (`BackgroundTasks`).
+- **Tareas en segundo plano:** cada consulta, creación o eliminación de libros se registra en el *log* después de enviar la respuesta (`BackgroundTasks`).
+- **Trazabilidad de errores:** las respuestas `404` y `422` también se registran en el *log*, con el método, la ruta y el motivo.
 - **Control de errores:** excepciones de dominio propias, transformadas en respuestas HTTP por manejadores registrados en la aplicación.
 
 ### Estructura
@@ -183,7 +184,8 @@ Every error response has a `detail` field that explains the problem.
 
 ### Additional features
 
-- **Background tasks:** every creation or deletion of a book is written to the log after the response is sent (`BackgroundTasks`).
+- **Background tasks:** every read, creation or deletion of books is written to the log after the response is sent (`BackgroundTasks`).
+- **Error tracing:** `404` and `422` responses are also written to the log, with the method, path and reason.
 - **Error control:** custom domain exceptions, turned into HTTP responses by handlers registered on the application.
 
 ### Structure

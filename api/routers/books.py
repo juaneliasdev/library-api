@@ -21,10 +21,10 @@ logger = logging.getLogger(__name__)
 
 def log_book_event(action: str, book_id: int) -> None:
     """
-    Write an audit entry for a change to a book.
+    Write an audit entry for an access to a book or a change to it.
 
     Args:
-        `action` (`str`): What happened to the book, e.g. `"created"`.
+        `action` (`str`): What happened to the book, e.g. `"read"` or `"created"`.
         `book_id` (`int`): The ID of the affected book.
     """
     # `%s` arguments instead of f-strings: the Python logging docs format them only if the entry is written.
@@ -41,15 +41,21 @@ BookManagerDep = Annotated[BookManager, Depends(get_book_mgr)]
 
 
 @router.get("", response_model=list[BookResponse])
-def list_books(mgr: BookManagerDep) -> list[BookDB]:
+def list_books(bg_tasks: BackgroundTasks, mgr: BookManagerDep) -> list[BookDB]:
     """List every book."""
-    return mgr.list_all()
+    books = mgr.list_all()
+    bg_tasks.add_task(logger.info, "Listed %s books.", len(books))
+
+    return books
 
 
 @router.get("/{book_id}", response_model=BookResponse, responses=NOT_FOUND_RESPONSE)
-def get_book(book_id: int, mgr: BookManagerDep) -> BookDB:
+def get_book(book_id: int, bg_tasks: BackgroundTasks, mgr: BookManagerDep) -> BookDB:
     """Get a book by its `id`."""
-    return mgr.get(book_id)
+    book = mgr.get(book_id)
+    bg_tasks.add_task(log_book_event, "read", book_id)
+
+    return book
 
 
 @router.post("", response_model=BookResponse, status_code=status.HTTP_201_CREATED)
