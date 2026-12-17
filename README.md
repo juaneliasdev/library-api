@@ -101,7 +101,7 @@ Todas las respuestas de error tienen un campo `detail` que explica el problema.
 | [api/database.py](api/database.py) | Conexión a la base de datos y sesiones. |
 | [Dockerfile](Dockerfile) | Imagen de la API. |
 | [.dockerignore](.dockerignore) | Archivos que no se envían al construir la imagen. |
-| [compose.yaml](compose.yaml) | Contenedores de la API y de MariaDB, su red y el volumen de datos. |
+| [docker-compose.yml](docker-compose.yml) | Contenedores de la API y de MariaDB, su red y el volumen de datos. |
 | [.env.example](.env.example) | Plantilla de las credenciales de `.env`. |
 
 ---
@@ -203,7 +203,7 @@ Every error response has a `detail` field that explains the problem.
 | [api/database.py](api/database.py) | Database connection and sessions. |
 | [Dockerfile](Dockerfile) | API image. |
 | [.dockerignore](.dockerignore) | Files left out of the image build. |
-| [compose.yaml](compose.yaml) | The API and MariaDB containers, their network and the data volume. |
+| [docker-compose.yml](docker-compose.yml) | The API and MariaDB containers, their network and the data volume. |
 | [.env.example](.env.example) | Template for the credentials in `.env`. |
 
 
