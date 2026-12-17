@@ -1,0 +1,19 @@
+.git
+
+# Virtual environment.
+.venv
+
+# Python bytecode and tool caches.
+**/__pycache__
+**/*.py[cod]
+.ruff_cache
+.pytest_cache
+.mypy_cache
+
+# SQLite files.
+**/*.db
+**/*.db-journal
+
+# [Optional]: the builder still receives them, but they won't end up in `/app`.
+Dockerfile
+.dockerignore
