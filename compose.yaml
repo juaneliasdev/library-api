@@ -1,0 +1,73 @@
+services:
+
+  # --- Database: official MariaDB image (https://hub.docker.com/_/mariadb) ---
+  db:
+    image: mariadb:lts
+    # The name Docker gives the container. On `library-net`, Docker's DNS resolves it to the container's IP, so the
+    # API reaches the database at `library-db` (see `DB_URL` below). The service name, `db`, would resolve as well.
+    container_name: library-db
+    # Read by the image on first start only (when the volume is empty) to initialise the server.
+    # Changing them later has no effect unless the volume is deleted (`down -v`).
+    environment:
+      # Password of MariaDB's root account. Required by the image; the API does not use it.
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${MARIADB_DATABASE}
+      # Limited account the API connects with: access to `MARIADB_DATABASE` only.
+      MARIADB_USER: ${MARIADB_USER}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+    # No `ports:` on purpose: the API reaches MariaDB (port 3306) through `library-net`, and the database is not exposed in the host.
+    volumes:
+      # Named volume (declared at the bottom) on MariaDB's data directory.
+      # The data outlives the container: `down` + `up` keeps every book.
+      - db-data:/var/lib/mysql
+    networks:
+      - library-net
+    # Docker runs this command inside the container to decide whether it is "healthy".
+    # `healthcheck.sh` ships with the image. MariaDB's docs:
+    # https://mariadb.com/docs/server/server-management/automated-mariadb-deployment-and-administration/docker-and-mariadb/using-healthcheck-sh
+    healthcheck:
+      # --connect:             the server accepts TCP connections.
+      # --innodb_initialized:  the InnoDB storage engine has finished starting (and any recovery).
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 10s  # Grace period after start: failures here do not count.
+      interval: 10s      # Time between checks.
+      timeout: 5s        # A check slower than this counts as a failure.
+      retries: 3         # Consecutive failures before the container is marked "unhealthy".
+
+  # --- API: built from the Dockerfile in this folder ---
+  api:
+    # Build context: this folder (filtered by `.dockerignore`), using its `Dockerfile`.
+    build: .
+    container_name: library-api
+    # `<host>:<container>`. The app listens on 8000 inside the container (see the Dockerfile's CMD).
+    ports:
+      - "8080:8000"
+    environment:
+      # Read by `api/config.py`. Format: dialect+driver://user:password@host:port/database
+      #   mariadb+pymysql  SQLAlchemy's MariaDB dialect with the PyMySQL driver.
+      #   library-db       The database container's name, resolved by Docker's DNS on `library-net`.
+      #   3306             MariaDB's default port, inside the network.
+      #   charset=utf8mb4  Full Unicode (accents, emoji).
+      # `MARIADB_PASSWORD ` is inserted as is, so it must not contain URL characters: @ : / ? # [ ] %
+      DB_URL: mariadb+pymysql://${MARIADB_USER}:${MARIADB_PASSWORD}@library-db:3306/${MARIADB_DATABASE}?charset=utf8mb4
+    networks:
+      - library-net
+    # The app creates its tables at startup (`create_all` in `api/main.py`), so it must not start before MariaDB accepts connections.
+    # `service_healthy` waits for the healthcheck above; a plain `depends_on: [db]` would only wait for the container to start.
+    depends_on:
+      db:
+        condition: service_healthy
+
+# Top-level elements: declare what the services above refer to by name.
+# With no driver given, Compose uses the defaults: `local` for volumes, `bridge` for networks.
+volumes:
+  # MariaDB's data. Kept by `docker compose down`; deleted only by `down -v`.
+  db-data:
+    # `name:` sets the real name; without it, Compose prefixes the project (folder) name, e.g. `library_db-data`.
+    name: library-db-data
+
+networks:
+  # The network both containers share, created by Compose (so not `external`).
+  # Containers on it can reach each other by container or service name.
+  library-net:
+    name: library-net

@@ -10,6 +10,9 @@
 .pytest_cache
 .mypy_cache
 
+# Compose credentials: never copied into the image.
+.env
+
 # SQLite files.
 **/*.db
 **/*.db-journal
